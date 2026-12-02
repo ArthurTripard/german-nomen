@@ -1,0 +1,3 @@
+# Keep LF line endings everywhere, whatever the OS's git settings.
+* text=auto eol=lf
+*.png binary
