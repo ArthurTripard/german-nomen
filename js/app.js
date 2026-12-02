@@ -1,7 +1,7 @@
 import { review, isMature, Rating } from './fsrs.js';
 import * as db from './db.js';
 import * as tts from './tts.js';
-import { cat, setMood } from './cat.js';
+import { cat, setMood, floatHearts, serveShake } from './cat.js';
 
 // ---------------------------------------------------------------- constants
 const DAY = 864e5;
@@ -364,6 +364,9 @@ const ICON = {
   stats: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
   settings:
     '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 13V6.5a1.5 1.5 0 013 0V12M11 11.5V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7.5c0 4-2.5 7-6.5 7-3 0-4.5-1.5-6-4L3.2 13.3a1.5 1.5 0 012.4-1.8L8 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  shake:
+    '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M13.5 8.5L16 2.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M6 10.5c0-2.6 2.6-4.3 6-4.3s6 1.7 6 4.3z" fill="currentColor"/><path d="M7 10.5h10l-1.3 9.7a1 1 0 01-1 .8H9.3a1 1 0 01-1-.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 14h8" stroke="currentColor" stroke-width="1.5"/></svg>',
 };
 
 function tabs(active) {
@@ -385,6 +388,12 @@ function nightWindow(inner, fullMoon = false) {
   return `<div class="window"><span class="moon${fullMoon ? ' full' : ''}"></span><span class="star s1"></span><span class="star s2"></span><span class="star s3"></span><span class="star s4"></span>${inner}</div>`;
 }
 
+// Care tools on the home window: pick the hand or the milkshake, then tap Grimm.
+let catTool = 'pet';
+let catTimer = 0;
+const careTool = (id, label, icon) =>
+  `<button class="tool" data-act="tool" data-arg="${id}" aria-pressed="${catTool === id}" aria-label="${label}" title="${label}">${icon}</button>`;
+
 function viewHome() {
   const due = dueCards().length;
   const fresh = newAllowance();
@@ -400,7 +409,8 @@ function viewHome() {
       canInstall() ? '<button class="install-btn" data-act="install">Install app</button>' : ''
     }</header>
     ${nightWindow(`<p class="greet" lang="de">${greeting()}. ${line}</p>
-      <button class="cat-btn" data-act="pet" aria-label="Pet Grimm the cat">${cat(nothing ? 'sleep' : 'idle', 'home-cat')}</button>`)}
+      <button class="cat-btn" data-act="pet" aria-label="${catTool === 'feed' ? 'Give Grimm a milkshake' : 'Pet Grimm the cat'}">${cat(nothing ? 'sleep' : 'idle', 'home-cat')}</button>
+      <div class="cat-tools" role="group" aria-label="How to treat Grimm">${careTool('pet', 'Pet', ICON.hand)}${careTool('feed', 'Milkshake', ICON.shake)}</div>`)}
     <div class="counts">
       <div class="count"><b>${due}</b><span>to review</span></div>
       <div class="count"><b>${fresh}</b><span>new words</span></div>
@@ -788,16 +798,34 @@ const actions = {
     S.sheet = null;
     render();
   },
-  pet:(arg, el) => {
-    // Tapping Grimm on the home screen makes him hop once, then go back to his mood.
-    if (el.dataset.busy) return;
-    const prev = el.querySelector('.gc-root')?.getAttribute('class').replace('gc-root gc-', '');
-    el.dataset.busy = '1';
+  tool: (arg, el) => {
+    catTool = arg;
+    el.parentElement.querySelectorAll('.tool').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+    $app.querySelector('.cat-btn')?.setAttribute('aria-label', arg === 'feed' ? 'Give Grimm a milkshake' : 'Pet Grimm the cat');
+  },
+  pet: (arg, el) => {
+    // Tap Grimm with the selected tool: pet him or hand him a milkshake. Either way he's happy and hearts float up.
+    const stage = el.closest('.window');
+    const catEl = el.querySelector('.cat');
+    const feeding = catTool === 'feed';
+    if (feeding && !serveShake(stage, catEl)) return; // one milkshake at a time
+    if (!el.dataset.mood) el.dataset.mood = el.querySelector('.gc-root').getAttribute('class').replace('gc-root gc-', '');
     setMood(el, 'happy');
-    setTimeout(() => {
-      setMood(el, prev);
-      delete el.dataset.busy;
-    }, 2400);
+    floatHearts(stage, catEl, feeding ? 7 : 4, feeding ? 500 : 0);
+    const greet = stage.querySelector('.greet');
+    if (greet) {
+      greet.dataset.text ??= greet.textContent;
+      greet.textContent = feeding ? 'Mmh, ein Milchshake! Lecker.' : 'Grimm schnurrt zufrieden.';
+    }
+    clearTimeout(catTimer);
+    catTimer = setTimeout(() => {
+      setMood(el, el.dataset.mood);
+      delete el.dataset.mood;
+      if (greet) {
+        greet.textContent = greet.dataset.text;
+        delete greet.dataset.text;
+      }
+    }, feeding ? 3400 : 2400);
   },
   next: advance,
   answer: (arg) => answer(arg),

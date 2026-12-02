@@ -99,3 +99,59 @@ export function cat(mood = 'idle', cls = '') {
 export function setMood(el, mood) {
   el?.querySelector('.gc-root')?.setAttribute('class', `gc-root gc-${mood}`);
 }
+
+// ---------------------------------------------------------------- care effects (home screen)
+const HEART =
+  '<svg viewBox="0 0 24 24" focusable="false"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+
+const CUP = 'M12 32 H48 L43 84 Q42 88 38 88 H22 Q18 88 17 84 Z';
+const SHAKE = `<svg viewBox="0 0 60 90" focusable="false">
+  <defs><clipPath id="shake-cup"><path d="${CUP}"/></clipPath></defs>
+  <path d="M34 50 L47 3" stroke="#93B1FF" stroke-width="4.5" stroke-linecap="round"/>
+  <g clip-path="url(#shake-cup)"><rect class="shake-milk" x="0" y="30" width="60" height="60" fill="${PINK}"/></g>
+  <path d="${CUP}" fill="none" stroke="${LIGHT}" stroke-opacity="0.6" stroke-width="2" stroke-linejoin="round"/>
+  <g class="shake-top">
+    <path d="M9 33 C 9 24 18 19 30 19 C 42 19 51 24 51 33 Z" fill="${LIGHT}"/>
+    <circle cx="30" cy="16" r="5" fill="#B4325A"/>
+  </g>
+</svg>`;
+
+const box = (stage, catEl) => {
+  const s = stage.getBoundingClientRect();
+  const c = catEl.getBoundingClientRect();
+  return { s, c, x: c.left - s.left, y: c.top - s.top };
+};
+
+/** Float `n` hearts up out of the cat. `stage` is the positioned element to draw them in. */
+export function floatHearts(stage, catEl, n = 5, delay = 0) {
+  const { c, x, y } = box(stage, catEl);
+  for (let i = 0; i < n; i++) {
+    const h = document.createElement('span');
+    const size = 16 + Math.random() * 14;
+    const wait = delay + i * 140;
+    h.className = `heart${i % 3 === 2 ? ' gold' : ''}`;
+    h.setAttribute('aria-hidden', 'true');
+    h.innerHTML = HEART;
+    h.style.cssText =
+      `left:${x + c.width / 2 + (Math.random() - 0.5) * c.width * 0.6 - size / 2}px;` +
+      `top:${y + c.height * (0.15 + Math.random() * 0.2)}px;width:${size}px;height:${size}px;` +
+      `--drift:${(Math.random() - 0.5) * 50}px;--tilt:${(Math.random() - 0.5) * 36}deg;animation-delay:${wait}ms`;
+    stage.append(h);
+    setTimeout(() => h.remove(), 2000 + wait);
+  }
+}
+
+/** Set a milkshake down by the cat's front paws; it drains, then fades. Returns false if one is already out. */
+export function serveShake(stage, catEl) {
+  if (stage.querySelector('.shake')) return false;
+  const { s, c, x } = box(stage, catEl);
+  const w = c.width * 0.26;
+  const el = document.createElement('span');
+  el.className = 'shake';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = SHAKE;
+  el.style.cssText = `width:${w}px;height:${w * 1.5}px;left:${x + c.width * 0.28 - w}px;bottom:${s.bottom - c.bottom + c.height * 0.03}px`;
+  stage.append(el);
+  setTimeout(() => el.remove(), 3400);
+  return true;
+}

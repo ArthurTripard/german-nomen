@@ -160,6 +160,49 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.14em; color: 
 .gem.das { background: var(--das-bg); }
 .greet { margin: 0; padding: 0 12px; text-align: center; font-family: var(--font-word); font-style: italic; font-size: 21px; }
 .cat-btn { display: block; border: 0; padding: 0; background: none; border-radius: 50%; }
+.cat-btn:focus-visible, .tool:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* care tools (pet / milkshake) and their effects, drawn inside the night window */
+.cat-tools {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 5px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.tool { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); transition: background 0.15s, color 0.15s; }
+.tool[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
+.heart { position: absolute; z-index: 3; pointer-events: none; color: var(--die); opacity: 0; animation: heart-rise 1.9s ease-out both; }
+.heart.gold { color: var(--gold); }
+.heart svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.shake { position: absolute; z-index: 2; pointer-events: none; animation: shake-in 3.4s ease both; }
+.shake svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.shake-milk { transform-box: fill-box; transform-origin: 50% 100%; animation: shake-drain 2s 0.5s ease-in-out both; }
+.shake-top { animation: shake-slurp 2s 0.5s ease-in both; }
+@keyframes heart-rise {
+  0% { transform: translate(0, 0) scale(0.3); opacity: 0; }
+  15% { transform: translate(0, -10px) scale(1.1) rotate(var(--tilt)); opacity: 1; }
+  100% { transform: translate(var(--drift), -110px) scale(0.9) rotate(var(--tilt)); opacity: 0; }
+}
+@keyframes shake-in {
+  0% { transform: translateY(14px) scale(0.6); opacity: 0; }
+  10%, 85% { transform: none; opacity: 1; }
+  100% { transform: translateY(6px) scale(0.9); opacity: 0; }
+}
+@keyframes shake-drain { to { transform: scaleY(0.12); } }
+@keyframes shake-slurp { to { opacity: 0; } }
+@keyframes heart-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .heart { animation-name: heart-fade; }
+  .shake { animation: none; }
+}
+
 .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .count { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; }
 .count b { display: block; font-family: var(--font-goth); font-weight: 700; font-size: 46px; line-height: 1; }
