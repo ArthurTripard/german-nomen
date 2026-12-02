@@ -293,6 +293,7 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.14em; color: 
 .perch { display: flex; justify-content: flex-end; padding: 0 6px; margin-bottom: -14px; }
 .genders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .gbtn {
+  position: relative;
   height: clamp(88px, 26vw, 120px);
   border: 0;
   border-radius: 999px 999px 16px 16px;
@@ -308,7 +309,16 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.14em; color: 
 .gbtn.das { background: var(--das-bg); }
 .gbtn.dim { opacity: 0.2; }
 .gbtn.wrong { opacity: 0.45; text-decoration: line-through; }
-.gbtn.correct { box-shadow: inset 0 0 0 2px rgba(224, 179, 94, 0.45), 0 0 0 3px var(--bg), 0 0 0 6px var(--gold); }
+/* The ring is a real border on a pseudo-element, not a spread box-shadow: WebKit (iOS Safari) draws spread
+   shadows square when the radii are oversized like this arch's 999px, while borders follow the curve. */
+.gbtn.correct::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 3px solid var(--gold);
+  border-radius: 999px 999px 22px 22px;
+  pointer-events: none;
+}
 .kind-g .answers .gbtn.dim, .kind-g .answers .gbtn.wrong, .kind-g .answers .gbtn.correct { pointer-events: none; }
 
 .opts { display: grid; gap: 10px; }
