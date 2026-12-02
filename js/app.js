@@ -608,7 +608,26 @@ async function install() {
   }
 }
 
+// First-launch welcome (also reachable from Settings → About Nomen). Closing it in any way marks it seen.
+function viewWelcome() {
+  return `<div class="sheet-backdrop" data-act="closesheet">
+    <div class="sheet welcome" data-act="none" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      ${cat('idle', 'sheet-cat')}
+      <h2 id="sheet-title" lang="de">Willkommen bei Nomen</h2>
+      <p class="lead">Learn the 1,000 most common German nouns, article included, a few minutes a day.</p>
+      <ul>
+        <li><b>Every noun with its article.</b> <span class="g der" lang="de">der</span> is blue, <span class="g die" lang="de">die</span> is pink, <span class="g das" lang="de">das</span> is green, so the color sticks to the word.</li>
+        <li><b>Three ways to practice.</b> Pick the article, pick the meaning, and once you know both, say the word from memory.</li>
+        <li><b>Spaced repetition.</b> ${S.settings.newPerDay} new words a day (change it in Settings). Each word comes back just before you’d forget it.</li>
+        <li><b>Offline and private.</b> Your progress stays on this device. Export a backup in Settings.</li>
+      </ul>
+      <button class="btn primary xl" data-act="closesheet">Let’s go</button>
+    </div>
+  </div>`;
+}
+
 function viewSheet() {
+  if (S.sheet === 'welcome') return viewWelcome();
   if (S.sheet !== 'ios-install') return '';
   const share =
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-label="Share"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6v10h12V10h-2" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>';
@@ -687,6 +706,9 @@ function viewSettings() {
         }
         <div class="rate"><small class="muted">Speed</small><input type="range" min="0.6" max="1.2" step="0.05" value="${st.rate}" data-set="rate"><button class="btn ghost small" data-act="testvoice">Test</button></div>
       </div>
+    </div>
+    <div class="group">
+      <div class="row"><span><b>About Nomen</b><small class="muted">What the app does and how it works.</small></span><button class="btn ghost small" data-act="about">Open</button></div>
     </div>
     <div class="group">
       <div class="row col"><span><b>Backup</b><small class="muted">Progress lives only on this device. Export it now and then.</small></span>
@@ -794,7 +816,12 @@ const actions = {
   },
   quit: quitSession,
   install,
+  about: () => {
+    S.sheet = 'welcome';
+    render();
+  },
   closesheet: () => {
+    if (S.sheet === 'welcome') db.setMeta('welcomed', true).catch(() => {});
     S.sheet = null;
     render();
   },
@@ -915,10 +942,29 @@ async function boot() {
   }
   tts.init(S.settings.voiceURI, () => S.view === 'settings' && render());
   navigator.storage?.persist?.();
+  if (!(await db.getMeta('welcomed').catch(() => true))) S.sheet = 'welcome';
   render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 }
+
+// The service worker says a newer version is cached: offer a reload. Lives outside #app so renders keep it;
+// CSS hides it during a session so a reload can't cut a session short.
+function showUpdateBar() {
+  if (document.querySelector('.update-bar')) return;
+  const bar = document.createElement('div');
+  bar.className = 'update-bar';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = `<span>A new version of Nomen is ready.</span>
+    <button class="update-go" type="button">Reload</button>
+    <button class="update-x" type="button" aria-label="Dismiss">${ICON.close}</button>`;
+  bar.querySelector('.update-go').addEventListener('click', () => location.reload());
+  bar.querySelector('.update-x').addEventListener('click', () => bar.remove());
+  document.body.append(bar);
+}
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data?.type === 'update-ready') showUpdateBar();
+});
 
 boot();

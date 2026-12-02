@@ -200,8 +200,33 @@ h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.14em; color: 
 @keyframes heart-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .heart { animation-name: heart-fade; }
-  .shake { animation: none; }
+  .shake, .update-bar { animation: none; }
 }
+
+/* "new version" banner (added to <body> by js/app.js), floating just above the tab bar */
+.update-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 20;
+  width: min(508px, calc(100% - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 16px;
+  background: var(--card);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: update-in 0.3s ease both;
+}
+.update-bar span { flex: 1; font-size: 16px; }
+.update-go { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-weight: 700; }
+.update-x { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.update-go:focus-visible, .update-x:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#app[data-view="session"] ~ .update-bar { display: none; }
+@keyframes update-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .count { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; }
@@ -397,6 +422,18 @@ select { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid v
 }
 .sheet h2 { margin: 0 0 12px; }
 .sheet ol { margin: 0 0 20px; padding-left: 22px; display: grid; gap: 10px; font-size: 17px; line-height: 1.4; }
+.sheet { max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
+.sheet.welcome h2 { font-family: var(--font-goth); font-weight: 700; font-size: 30px; text-align: center; margin-bottom: 6px; }
+.sheet .lead { margin: 0 0 16px; text-align: center; font-family: var(--font-word); font-style: italic; font-size: 19px; color: var(--muted); }
+.sheet.welcome ul { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 17px; line-height: 1.4; }
+.sheet.welcome li { position: relative; padding-left: 22px; }
+.sheet.welcome li::before { content: ""; position: absolute; left: 3px; top: 0.5em; width: 8px; height: 8px; background: var(--gold); transform: rotate(45deg); }
+.sheet.welcome .btn { width: 100%; }
+.sheet-cat { width: 84px; height: 84px; margin: -4px auto 6px; }
+.g { font-weight: 700; }
+.g.der { color: var(--der); }
+.g.die { color: var(--die); }
+.g.das { color: var(--das); }
 .share-ic { display: inline-grid; place-items: center; vertical-align: middle; width: 30px; height: 30px; border-radius: 8px; background: var(--bg); color: var(--gold); }
 
 /* ------------------------------------------------ Grimm the cat (markup in js/cat.js) */
