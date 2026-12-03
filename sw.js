@@ -3,7 +3,7 @@
 // When a background refresh brings in a file that differs from the cached one (or a new worker replaces an
 // old one), open pages get an 'update-ready' message so they can offer a reload instead of waiting a launch.
 // Google Fonts are cached cache-first in their own cache the first time they load, so they also work offline.
-const CACHE = 'nomen-v2';
+const CACHE = 'nomen-v4';
 const FONT_CACHE = 'nomen-fonts-v1';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const ASSETS = [

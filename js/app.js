@@ -383,9 +383,21 @@ function greeting() {
   return 'Guten Abend';
 }
 
-// The arched night window with Grimm, shared by the home and done screens.
-function nightWindow(inner, fullMoon = false) {
-  return `<div class="window"><span class="moon${fullMoon ? ' full' : ''}"></span><span class="star s1"></span><span class="star s2"></span><span class="star s3"></span><span class="star s4"></span>${inner}</div>`;
+// The sun is up from 07:00 to 19:00 (local time); outside that the window shows the night sky.
+const SUN_UP = 7;
+const SUN_DOWN = 19;
+function isDaytime(d = new Date()) {
+  const h = d.getHours();
+  return h >= SUN_UP && h < SUN_DOWN;
+}
+
+// The arched window with Grimm, shared by the home and done screens: sun and clouds by day, moon and stars by night.
+// `big` centres a full sun / full moon (used on the done screen).
+function skyWindow(inner, big = false) {
+  const sky = isDaytime()
+    ? `<span class="sun${big ? ' full' : ''}" aria-hidden="true"></span><span class="cloud c1" aria-hidden="true"></span><span class="cloud c2" aria-hidden="true"></span>`
+    : `<span class="moon${big ? ' full' : ''}" aria-hidden="true"></span><span class="star s1"></span><span class="star s2"></span><span class="star s3"></span><span class="star s4"></span>`;
+  return `<div class="window ${isDaytime() ? 'day' : 'night'}">${sky}${inner}</div>`;
 }
 
 // Care tools on the home window: pick the hand or the milkshake, then tap Grimm.
@@ -408,7 +420,7 @@ function viewHome() {
     <header class="brand"><span class="gem der"></span><span class="gem die"></span><span class="gem das"></span><h1>Nomen</h1>${
       canInstall() ? '<button class="install-btn" data-act="install">Install app</button>' : ''
     }</header>
-    ${nightWindow(`<p class="greet" lang="de">${greeting()}. ${line}</p>
+    ${skyWindow(`<p class="greet" lang="de">${greeting()}. ${line}</p>
       <button class="cat-btn" data-act="pet" aria-label="${catTool === 'feed' ? 'Give Grimm a milkshake' : 'Pet Grimm the cat'}">${cat(nothing ? 'sleep' : 'idle', 'home-cat')}</button>
       <div class="cat-tools" role="group" aria-label="How to treat Grimm">${careTool('pet', 'Pet', ICON.hand)}${careTool('feed', 'Milkshake', ICON.shake)}</div>`)}
     <div class="counts">
@@ -450,7 +462,7 @@ function viewSession() {
   let answers = '';
   const feedback = cur.phase === 'feedback';
   const verdict = feedback
-    ? `${cat(cur.ok ? 'happy' : 'sad', 'fb-cat')}<div class="verdict ${cur.ok ? 'ok' : 'bad'}" lang="de">${cur.ok ? 'Richtig!' : 'Nicht ganz'}</div>`
+    ? `<div class="fb-head">${cat(cur.ok ? 'happy' : 'sad', 'fb-cat')}<div class="verdict ${cur.ok ? 'ok' : 'bad'}" lang="de">${cur.ok ? 'Richtig!' : 'Nicht ganz'}</div></div>`
     : '';
   const ornament = '<div class="orn" aria-hidden="true"><i></i><b></b><i></i></div>';
 
@@ -490,7 +502,7 @@ function viewSession() {
     }
   }
   const tappable = feedback || it.k === 'intro' ? 'data-act="next"' : '';
-  return `<section class="screen session kind-${it.k}">${top}<div class="stage" ${tappable}>${stage}</div><div class="answers">${answers}</div></section>`;
+  return `<section class="screen session kind-${it.k} phase-${cur.phase}">${top}<div class="stage" ${tappable}>${stage}</div><div class="answers">${answers}</div></section>`;
 }
 
 function viewDone() {
@@ -498,7 +510,7 @@ function viewDone() {
   const acc = ss.answered ? Math.round((100 * ss.correct) / ss.answered) : 100;
   const moreLeft = countIntroduced() < S.nouns.length;
   return `<section class="screen done">
-    ${nightWindow(cat('sleep', 'done-cat'), true)}
+    ${skyWindow(cat('sleep', 'done-cat'), true)}
     <div class="done-text">
       <h2 lang="de">Feierabend!</h2>
       <p>${ss.answered} answers · ${acc}% correct</p>
@@ -543,16 +555,15 @@ function viewStats() {
   return `<section class="screen scroll stats">
     <h2>Stats</h2>
     <div class="tiles">
-      <div class="tile"><b>${learned}</b><span>words learned</span></div>
-      <div class="tile"><b>${mature}</b><span>mature words</span></div>
+      <div class="tile"><b>${learned}</b><span>words</span></div>
+      <div class="tile"><b>${mature}</b><span>mature</span></div>
       <div class="tile"><b>${dueToday}</b><span>due today</span></div>
-      <div class="tile"><b>${current}</b><span>day streak · best ${best}</span></div>
+      <div class="tile"><b>${current}</b><span>day streak</span></div>
     </div>
     <h3>Today</h3>
-    <p class="muted">${t.rev} reviews · ${t.rev ? Math.round((100 * t.ok) / t.rev) : 0}% correct · ${t.nw} new words</p>
-    <h3>Accuracy by gender</h3>
+    <p class="muted today">${t.rev} reviews · ${t.rev ? Math.round((100 * t.ok) / t.rev) : 0}% correct · ${t.nw} new · best streak ${best}</p>
+    <h3>Accuracy</h3>
     ${bar('der', 'der', acc.der)}${bar('die', 'die', acc.die)}${bar('das', 'das', acc.das)}
-    <h3>Other cards</h3>
     ${bar('meaning', 'neutral', acc.m)}${bar('recall', 'neutral', acc.r)}
     <h3>Next 7 days</h3>
     <div class="forecast">${forecast
@@ -667,7 +678,7 @@ function viewSettings() {
   const toggle = (key, label, sub = '') =>
     `<label class="row"><span><b>${label}</b>${sub ? `<small class="muted">${sub}</small>` : ''}</span><input type="checkbox" class="switch" data-set="${key}" ${st[key] ? 'checked' : ''}></label>`;
   return `<section class="screen scroll settings">
-    <h2>Settings</h2>
+    <header class="page-head"><h2>Settings</h2><button class="btn ghost small" data-act="about">About</button></header>
     ${
       canInstall()
         ? `<div class="group"><div class="row"><span><b>Install the app</b><small class="muted">Adds Nomen to your home screen. It opens full screen and works offline.</small></span><button class="btn primary small" data-act="install">Install</button></div></div>`
@@ -687,35 +698,27 @@ function viewSettings() {
       </div>
     </div>
     <div class="group">
-      ${toggle('autoplay', 'Play audio after answering')}
-      ${toggle('speakSentence', 'Also read the example sentence')}
+      ${toggle('autoplay', 'Audio after answering')}
+      ${toggle('speakSentence', 'Read the example sentence')}
       ${toggle('autoAdvance', 'Auto-continue when correct')}
-      <div class="row col"><span><b>Voice</b>${
-        tts.supported()
-          ? voices.length
-            ? ''
-            : `<small class="warn">No German voice found. ${voiceInstallHint()}</small>`
-          : '<small class="warn">Speech is not supported in this browser.</small>'
-      }</span>
+      <div class="row col">
+        <div class="rate"><b>Voice</b><input type="range" min="0.6" max="1.2" step="0.05" value="${st.rate}" data-set="rate" aria-label="Speech speed"><button class="btn ghost small" data-act="testvoice">Test</button></div>
         ${
-          voices.length
-            ? `<select data-set="voiceURI">${voices
-                .map((v) => `<option value="${esc(v.voiceURI)}" ${cv && cv.voiceURI === v.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})${v.localService ? '' : ' · online'}</option>`)
-                .join('')}</select>`
-            : ''
+          !tts.supported()
+            ? '<small class="warn">Speech is not supported in this browser.</small>'
+            : voices.length
+              ? `<select data-set="voiceURI" aria-label="German voice">${voices
+                  .map((v) => `<option value="${esc(v.voiceURI)}" ${cv && cv.voiceURI === v.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})${v.localService ? '' : ' · online'}</option>`)
+                  .join('')}</select>`
+              : `<details class="voice-help"><summary><span class="warn">No German voice found.</span> How to add one</summary><small class="muted">${voiceInstallHint()}</small></details>`
         }
-        <div class="rate"><small class="muted">Speed</small><input type="range" min="0.6" max="1.2" step="0.05" value="${st.rate}" data-set="rate"><button class="btn ghost small" data-act="testvoice">Test</button></div>
       </div>
     </div>
     <div class="group">
-      <div class="row"><span><b>About Nomen</b><small class="muted">What the app does and how it works.</small></span><button class="btn ghost small" data-act="about">Open</button></div>
-    </div>
-    <div class="group">
-      <div class="row col"><span><b>Backup</b><small class="muted">Progress lives only on this device. Export it now and then.</small></span>
-        <div class="two"><button class="btn ghost" data-act="export">Export</button><button class="btn ghost" data-act="import">Import</button></div>
+      <div class="row col"><span><b>Progress</b><small class="muted">Saved only on this device. Export a backup now and then.</small></span>
+        <div class="three"><button class="btn ghost" data-act="export">Export</button><button class="btn ghost" data-act="import">Import</button><button class="btn bad" data-act="reset">Reset</button></div>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
       </div>
-      <div class="row"><span><b>Reset progress</b></span><button class="btn bad small" data-act="reset">Reset</button></div>
     </div>
     ${
       isInstalled() || canInstall()

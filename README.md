@@ -53,7 +53,7 @@ Open the app once while online so everything gets cached. After that it works wi
   The time limits are in `SPEED` in [js/app.js](js/app.js). If the app was backgrounded mid-card, a correct answer counts as Good.
 - **Session order:** due reviews first, then new words up to the daily limit (10 by default, adjustable in Settings). A new day starts at 04:00.
 - **Audio:** plays only after you answer, plus on the intro card. The example sentence is read too if you turn that on.
-- **Look:** a dark gothic night theme with Grimm, a black cat mascot drawn as inline SVG ([js/cat.js](js/cat.js)). His moods (idle, happy, sad, asleep) are animated in [css/styles.css](css/styles.css) and stay still when the phone asks for reduced motion. The fonts (Grenze Gotisch, EB Garamond, Alegreya Sans) load from Google Fonts on the first online launch, then the service worker caches them for offline use.
+- **Look:** a dark gothic theme with Grimm in an arched window that follows the clock: a sun and drifting clouds from 07:00 to 19:00, a moon and stars the rest of the time (`SUN_UP` / `SUN_DOWN` in [js/app.js](js/app.js)). Grimm is a black cat mascot drawn as inline SVG ([js/cat.js](js/cat.js)). His moods (idle, happy, sad, asleep) are animated in [css/styles.css](css/styles.css) and stay still when the phone asks for reduced motion. The fonts (Grenze Gotisch, EB Garamond, Alegreya Sans) load from Google Fonts on the first online launch, then the service worker caches them for offline use.
 - **Storage:** everything is saved in IndexedDB on the device, with no account. Settings → Export / Import makes a JSON backup.
 
 ## Data
